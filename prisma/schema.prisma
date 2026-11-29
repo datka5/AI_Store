@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model ShopConfig {
+  id           Int      @id @default(1)
+  storeName    String   @default("AI Store")
+  slogan       String   @default("Bảng báo giá tài khoản AI & Dịch vụ số uy tín")
+  announcement String   @db.Text
+  zaloUrl      String   @default("")
+  telegramUrl  String   @default("")
+  facebookUrl  String   @default("")
+  phone        String   @default("")
+  supportNote  String   @db.Text
+  depositNote  String?  @db.Text
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  groupName   String   @default("AI & LẬP TRÌNH")
+  icon        String   @default("Bot")
+  description String   @db.Text
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  brands      Brand[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Brand {
+  id         Int       @id @default(autoincrement())
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name       String
+  slug       String    @unique
+  color      String    @default("#3b82f6")
+  badgeText  String    @default("AI")
+  logoUrl    String    @default("")
+  sortOrder  Int       @default(0)
+  isVisible  Boolean   @default(true)
+  products   Product[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([categoryId])
+}
+
+model Product {
+  id            Int      @id @default(autoincrement())
+  brandId       Int
+  brand         Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name          String
+  price         Int
+  originalPrice Int?
+  stockStatus   String   @default("IN_STOCK")
+  stockCount    Int?
+  features      String   @db.Text
+  warranty      String   @default("")
+  badge         String   @default("")
+  sortOrder     Int      @default(0)
+  isVisible     Boolean  @default(true)
+  orders        Order[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([brandId])
+}
+
+model User {
+  id             Int                 @id @default(autoincrement())
+  username       String              @unique
+  email          String              @unique
+  password       String
+  fullName       String              @default("")
+  avatar         String              @default("")
+  role           String              @default("user")
+  status         String              @default("active")
+  balance        Int                 @default(0)
+  phone          String              @default("")
+  telegram       String              @default("")
+  occupation     String              @default("")
+  hometown       String              @default("")
+  isVerified     Boolean             @default(false)
+  note           String              @default("")
+  lastLoginAt    DateTime?
+  orders         Order[]
+  transactions   WalletTransaction[]
+  conversationsA Conversation[]      @relation("ConvUserA")
+  conversationsB Conversation[]      @relation("ConvUserB")
+  sentMessages   Message[]           @relation("SentMessages")
+  friendsOwned   Friendship[]        @relation("FriendOwner")
+  friendsTarget  Friendship[]        @relation("FriendTarget")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model Order {
+  id           Int      @id @default(autoincrement())
+  orderCode    String   @unique
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId    Int?
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  brandName    String
+  productName  String
+  price        Int
+  status       String   @default("PENDING")
+  deliveryInfo String   @db.Text
+  userNote     String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([productId])
+}
+
+model WalletTransaction {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String   // "DEPOSIT" | "PURCHASE" | "REFUND" | "ADJUST"
+  amount       Int
+  balanceAfter Int
+  description  String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Conversation {
+  id            Int       @id @default(autoincrement())
+  userAId       Int
+  userBId       Int
+  userA         User      @relation("ConvUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB         User      @relation("ConvUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime  @default(now())
+  messages      Message[]
+  createdAt     DateTime  @default(now())
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  conversationId Int
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       Int
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String       @db.Text
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+model Friendship {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  friendId  Int
+  user      User     @relation("FriendOwner", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User     @relation("FriendTarget", fields: [friendId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, friendId])
+  @@index([userId])
+  @@index([friendId])
+}
