@@ -27,3 +27,10 @@ Website bảng báo giá dịch vụ số xây dựng bằng **Next.js (App Rout
    ```
    - Trang bảng giá: `http://localhost:3000`
    - Trang quản trị: `http://localhost:3000/admin` (mật khẩu mặc định trong `.env`: `admin123`)
+
+4. **Test bấm nút Duyệt / Hủy nạp tiền trên Bot Telegram (Localhost):**
+   Mở thêm 1 tab terminal song song với `npm run dev` và chạy:
+   ```bash
+   npm run tg:poll
+   ```
+   *(Lưu ý: Trên môi trường `http://localhost`, Telegram không tự gọi Webhook vào máy cá nhân được nên cần chạy `npm run tg:poll` song song để lắng nghe nút bấm. Khi deploy lên HTTPS thật như Vercel, chỉ cần vào `/admin` → **Cấu hình & Bot** bấm **Bật nút duyệt nạp qua Telegram (Webhook HTTPS)** là không cần chạy lệnh này nữa.)*

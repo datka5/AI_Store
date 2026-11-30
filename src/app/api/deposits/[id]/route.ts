@@ -32,12 +32,20 @@ export async function POST(
       );
     }
 
+    if (dep.status !== "PENDING") {
+      return NextResponse.json(
+        { error: "Lệnh nạp này đã được xử lý trước đó." },
+        { status: 400 }
+      );
+    }
+
     const cfg = await prisma.shopConfig.findUnique({
       where: { id: 1 },
       select: { bankCode: true, bankAccount: true },
     });
 
     await notifyDepositRequestTelegram({
+      depositId: dep.id,
       depositCode: dep.depositCode,
       username: user.username,
       userEmail: user.email,

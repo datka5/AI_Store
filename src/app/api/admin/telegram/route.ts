@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-api";
-import { sendTelegramMessage } from "@/lib/telegram";
+import { sendTelegramMessage, setTelegramWebhook } from "@/lib/telegram";
 
 export async function POST(req: NextRequest) {
   const authError = await requireAdmin();
@@ -35,10 +35,11 @@ export async function POST(req: NextRequest) {
       };
 
       if (!res.ok || !data.ok) {
-        return NextResponse.json(
-          { error: data.description || "Bot Token không hợp lệ." },
-          { status: 400 }
-        );
+        const desc = data.description || "Bot Token không hợp lệ.";
+        const friendly = desc.toLowerCase().includes("webhook")
+          ? "Bot đang bật Webhook duyệt nhanh (Chat ID đã hoạt động). Nếu cần quét lại /start hãy tắt webhook trước."
+          : desc;
+        return NextResponse.json({ error: friendly }, { status: 400 });
       }
 
       const updates = data.result ?? [];
@@ -75,6 +76,34 @@ export async function POST(req: NextRequest) {
       }
 
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "set_webhook") {
+      const origin = String(body?.origin ?? req.nextUrl.origin ?? "").trim();
+      const cleanOrigin = origin.replace(/\/+$/, "");
+      if (!cleanOrigin.startsWith("https://")) {
+        return NextResponse.json(
+          {
+            error:
+              "Telegram yêu cầu URL HTTPS công khai (chỉ bật được khi chạy trên link Vercel HTTPS hoặc Tunnel, không bật trực tiếp trên http://localhost).",
+          },
+          { status: 400 }
+        );
+      }
+
+      const webhookUrl = `${cleanOrigin}/api/webhooks/telegram`;
+      const result = await setTelegramWebhook(webhookUrl, {
+        token: botToken,
+        chatId,
+      });
+      if (!result.ok) {
+        return NextResponse.json(
+          { error: result.error || "Không thể bật Webhook Telegram" },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true, webhookUrl });
     }
 
     return NextResponse.json({ error: "Action không hợp lệ" }, { status: 400 });

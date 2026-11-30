@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
+    "tg:poll": "tsx scripts/telegram-poll.ts",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts"
   },

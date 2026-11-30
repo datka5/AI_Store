@@ -684,6 +684,32 @@ export function AdminClient({
     }
   }
 
+  async function activateTelegramWebhook() {
+    setTgBusy(true);
+    try {
+      const res = await fetch("/api/admin/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set_webhook",
+          botToken: config.telegramBotToken || "",
+          chatId: config.telegramChatId || "",
+          origin: typeof window !== "undefined" ? window.location.origin : "",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Không thể bật Webhook Telegram", "err");
+        return;
+      }
+      showToast(`Đã bật nút duyệt qua Telegram! (${data.webhookUrl})`);
+    } catch {
+      showToast("Lỗi kết nối Telegram API", "err");
+    } finally {
+      setTgBusy(false);
+    }
+  }
+
   async function saveConfig(e: React.FormEvent) {
     e.preventDefault();
     setSavingConfig(true);
@@ -2243,6 +2269,15 @@ export function AdminClient({
                         Gửi test thử
                       </button>
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={tgBusy}
+                      onClick={activateTelegramWebhook}
+                      className="h-10 w-full cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/10 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-50"
+                    >
+                      Bật nút duyệt nạp qua Telegram (Webhook HTTPS)
+                    </button>
                   </div>
 
                   <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-[#0b1324] p-6">
