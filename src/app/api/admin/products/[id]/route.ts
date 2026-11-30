@@ -26,6 +26,11 @@ export async function PATCH(
     const data: Record<string, unknown> = {};
 
     if (body.name !== undefined) data.name = String(body.name).trim();
+    if (body.subGroup !== undefined) data.subGroup = String(body.subGroup).trim();
+    if (body.pricingMode !== undefined) data.pricingMode = String(body.pricingMode).trim();
+    if (body.minQty !== undefined) data.minQty = parseNullableInt(body.minQty) ?? 1;
+    if (body.maxQty !== undefined) data.maxQty = parseNullableInt(body.maxQty) ?? 100000;
+    if (body.metadata !== undefined) data.metadata = String(body.metadata ?? "").trim() || null;
     if (body.brandId !== undefined) {
       const bId = parseId(String(body.brandId));
       if (bId) data.brandId = bId;

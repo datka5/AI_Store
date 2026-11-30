@@ -1,16 +1,21 @@
 "use client";
 
 import {
+  BadgeCheck,
   Bot,
   Cloud,
   Cpu,
   Globe,
   Layers,
+  MessageCircle,
+  Music,
   Package,
   Server,
   Share2,
   ShieldCheck,
   Sparkles,
+  ThumbsUp,
+  Zap,
 } from "lucide-react";
 
 export function CategoryIcon({
@@ -23,6 +28,16 @@ export function CategoryIcon({
   switch (name) {
     case "Bot":
       return <Bot className={className} />;
+    case "ThumbsUp":
+      return <ThumbsUp className={className} />;
+    case "Zap":
+      return <Zap className={className} />;
+    case "BadgeCheck":
+      return <BadgeCheck className={className} />;
+    case "Music":
+      return <Music className={className} />;
+    case "MessageCircle":
+      return <MessageCircle className={className} />;
     case "Server":
       return <Server className={className} />;
     case "Cloud":

@@ -1,4 +1,20 @@
 export type StockStatus = "IN_STOCK" | "OUT_OF_STOCK" | "CONTACT";
+export type CategoryLayoutType = "DEFAULT" | "SMM" | "SERVICE_CARDS" | "TIKTOK_SHOP";
+export type ProductPricingMode = "FIXED" | "PER_1K" | "CONTACT";
+
+export interface TikTokChannelMeta {
+  handle?: string;
+  followers?: number;
+  likes?: number;
+  shopStatus?: "Mở" | "Lỗi" | "Không có" | string;
+  liveStatus?: "Bình thường" | "Tắt" | string;
+  images?: string[];
+}
+
+export interface SmmServiceMeta {
+  serverCount?: number;
+  speed?: string;
+}
 
 export interface UserDTO {
   id: number;
@@ -115,6 +131,21 @@ export interface OrderDTO {
   createdAt: string;
 }
 
+export interface DepositRequestDTO {
+  id: number;
+  depositCode: string;
+  userId: number;
+  username?: string;
+  userEmail?: string;
+  amount: number;
+  status: "PENDING" | "APPROVED" | "CANCELLED" | string;
+  source: string;
+  bankReference: string;
+  adminNote: string;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
 export interface ShopConfigDTO {
   id: number;
   storeName: string;
@@ -126,12 +157,23 @@ export interface ShopConfigDTO {
   phone: string;
   supportNote: string;
   depositNote: string;
+  bankCode: string;
+  bankAccount: string;
+  bankAccountName: string;
+  depositWebhookSecret?: string;
+  telegramBotToken?: string;
+  telegramChatId?: string;
 }
 
 export interface ProductDTO {
   id: number;
   brandId: number;
   name: string;
+  subGroup: string;
+  pricingMode: ProductPricingMode | string;
+  minQty: number;
+  maxQty: number;
+  metadata: string | null;
   price: number;
   originalPrice: number | null;
   stockStatus: StockStatus | string;
@@ -161,6 +203,7 @@ export interface CategoryDTO {
   name: string;
   slug: string;
   groupName: string;
+  layoutType: CategoryLayoutType | string;
   icon: string;
   description: string;
   sortOrder: number;

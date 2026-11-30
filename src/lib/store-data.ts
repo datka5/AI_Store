@@ -3,6 +3,7 @@ import { computeMemberTier } from "@/lib/tier";
 import type {
   AccountStatsDTO,
   CategoryDTO,
+  DepositRequestDTO,
   OrderDTO,
   ShopConfigDTO,
   UserDTO,
@@ -19,7 +20,10 @@ const DEFAULT_CONFIG: ShopConfigDTO = {
   phone: "",
   supportNote: "Liên hệ trực tiếp để được tư vấn và kích hoạt nhanh.",
   depositNote:
-    "Chuyển khoản theo nội dung: NAP <Tên đăng nhập>. Nhắn Zalo / Telegram để Admin cộng số dư ngay.",
+    "Chuyển khoản theo nội dung hướng dẫn. Nhấn 'Tôi đã chuyển khoản' để Admin cộng số dư ngay.",
+  bankCode: "MB",
+  bankAccount: "",
+  bankAccountName: "",
 };
 
 export async function getStoreData(includeHidden = false): Promise<{
@@ -58,6 +62,16 @@ export async function getStoreData(includeHidden = false): Promise<{
           phone: configRow.phone,
           supportNote: configRow.supportNote,
           depositNote: configRow.depositNote ?? DEFAULT_CONFIG.depositNote,
+          bankCode: configRow.bankCode || "MB",
+          bankAccount: configRow.bankAccount || "",
+          bankAccountName: configRow.bankAccountName || "",
+          ...(includeHidden
+            ? {
+                depositWebhookSecret: configRow.depositWebhookSecret,
+                telegramBotToken: configRow.telegramBotToken,
+                telegramChatId: configRow.telegramChatId,
+              }
+            : {}),
         }
       : DEFAULT_CONFIG,
     categories,
@@ -132,6 +146,45 @@ export async function getAllOrdersForAdmin(): Promise<OrderDTO[]> {
     deliveryInfo: o.deliveryInfo,
     userNote: o.userNote,
     createdAt: o.createdAt.toISOString(),
+  }));
+}
+
+export async function getUserDeposits(userId: number): Promise<DepositRequestDTO[]> {
+  const rows = await prisma.depositRequest.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+
+  return rows.map((d) => ({
+    ...d,
+    approvedAt: d.approvedAt ? d.approvedAt.toISOString() : null,
+    createdAt: d.createdAt.toISOString(),
+  }));
+}
+
+export async function getAllDepositsForAdmin(): Promise<DepositRequestDTO[]> {
+  const rows = await prisma.depositRequest.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: {
+      user: { select: { username: true, email: true } },
+    },
+  });
+
+  return rows.map((d) => ({
+    id: d.id,
+    depositCode: d.depositCode,
+    userId: d.userId,
+    username: d.user.username,
+    userEmail: d.user.email,
+    amount: d.amount,
+    status: d.status,
+    source: d.source,
+    bankReference: d.bankReference,
+    adminNote: d.adminNote,
+    approvedAt: d.approvedAt ? d.approvedAt.toISOString() : null,
+    createdAt: d.createdAt.toISOString(),
   }));
 }
 

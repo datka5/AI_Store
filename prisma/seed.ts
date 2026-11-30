@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { seedSocialCategories } from "./seed-social";
 
 const prisma = new PrismaClient();
 
@@ -424,6 +425,7 @@ async function main() {
     }
   }
 
+  await seedSocialCategories();
   console.log("Seeded AI Store database successfully.");
 }
 

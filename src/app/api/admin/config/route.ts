@@ -21,6 +21,12 @@ export async function PUT(req: NextRequest) {
         phone: String(body.phone ?? "").trim(),
         supportNote: String(body.supportNote ?? "").trim(),
         depositNote: String(body.depositNote ?? "").trim(),
+        bankCode: String(body.bankCode ?? "MB").trim() || "MB",
+        bankAccount: String(body.bankAccount ?? "").trim(),
+        bankAccountName: String(body.bankAccountName ?? "").trim().toUpperCase(),
+        depositWebhookSecret: String(body.depositWebhookSecret ?? "").trim(),
+        telegramBotToken: String(body.telegramBotToken ?? "").trim(),
+        telegramChatId: String(body.telegramChatId ?? "").trim(),
       },
       create: {
         id: 1,
@@ -33,6 +39,12 @@ export async function PUT(req: NextRequest) {
         phone: String(body.phone ?? "").trim(),
         supportNote: String(body.supportNote ?? "").trim(),
         depositNote: String(body.depositNote ?? "").trim(),
+        bankCode: String(body.bankCode ?? "MB").trim() || "MB",
+        bankAccount: String(body.bankAccount ?? "").trim(),
+        bankAccountName: String(body.bankAccountName ?? "").trim().toUpperCase(),
+        depositWebhookSecret: String(body.depositWebhookSecret ?? "").trim(),
+        telegramBotToken: String(body.telegramBotToken ?? "").trim(),
+        telegramChatId: String(body.telegramChatId ?? "").trim(),
       },
     });
     return NextResponse.json(updated);

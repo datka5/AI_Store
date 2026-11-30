@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
         name,
         slug,
         groupName: String(body.groupName ?? "DỊCH VỤ KHÁC").trim() || "DỊCH VỤ KHÁC",
+        layoutType: String(body.layoutType ?? "DEFAULT").trim() || "DEFAULT",
         icon: String(body.icon ?? "Layers").trim() || "Layers",
         description: String(body.description ?? "").trim(),
         sortOrder: Number.isFinite(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,

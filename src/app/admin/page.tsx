@@ -1,6 +1,7 @@
 import { AdminClient } from "@/components/AdminClient";
 import { getCurrentUser, isAdminAuthenticated } from "@/lib/auth";
 import {
+  getAllDepositsForAdmin,
   getAllOrdersForAdmin,
   getStoreData,
   getUsersForAdmin,
@@ -13,10 +14,11 @@ export default async function AdminPage() {
     isAdminAuthenticated(),
     getCurrentUser(),
   ]);
-  const [{ config, categories }, users, orders] = await Promise.all([
+  const [{ config, categories }, users, orders, deposits] = await Promise.all([
     getStoreData(authenticated),
     authenticated ? getUsersForAdmin() : Promise.resolve([]),
     authenticated ? getAllOrdersForAdmin() : Promise.resolve([]),
+    authenticated ? getAllDepositsForAdmin() : Promise.resolve([]),
   ]);
 
   return (
@@ -26,6 +28,7 @@ export default async function AdminPage() {
       initialCategories={categories}
       initialUsers={users}
       initialOrders={orders}
+      initialDeposits={deposits}
       currentUserId={currentUser?.id ?? null}
     />
   );

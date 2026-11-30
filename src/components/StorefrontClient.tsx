@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { BrandMark } from "@/components/BrandMark";
+import {
+  AutoMxhCategoryView,
+  SmmCategoryView,
+  TikTokShopCategoryView,
+} from "@/components/CategoryViews";
 import { PurchaseModal } from "@/components/PurchaseModal";
 import { calcDiscountPercent, formatVnd } from "@/lib/format";
 import type {
@@ -37,13 +42,14 @@ interface StorefrontClientProps {
 
 export function StorefrontClient({
   config,
-  categories,
+  categories: initialCategories,
   currentUser = null,
   initialOrders = [],
 }: StorefrontClientProps) {
   const router = useRouter();
+  const [categories, setCategories] = useState<CategoryDTO[]>(initialCategories);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(
-    categories[0]?.id ?? null
+    initialCategories[0]?.id ?? null
   );
   const [selectedBrandSlug, setSelectedBrandSlug] = useState<string>("all");
   const [depositOpen, setDepositOpen] = useState(false);
@@ -60,6 +66,19 @@ export function StorefrontClient({
   } | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [copiedOrderId, setCopiedOrderId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCategories(initialCategories);
+  }, [initialCategories]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const catSlug = new URLSearchParams(window.location.search).get("cat");
+    if (catSlug) {
+      const matched = initialCategories.find((c) => c.slug === catSlug);
+      if (matched) setActiveCategoryId(matched.id);
+    }
+  }, [initialCategories]);
 
   useEffect(() => {
     setBalance(currentUser?.balance ?? 0);
@@ -150,6 +169,9 @@ export function StorefrontClient({
       onSelectCategory={(id) => {
         setActiveCategoryId(id);
         setSelectedBrandSlug("all");
+        if (typeof window !== "undefined" && window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
       }}
       onSelectSearchProduct={({ category, brand, product }) => {
         setActiveCategoryId(category.id);
@@ -180,7 +202,15 @@ export function StorefrontClient({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_300px]">
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            activeCategory.layoutType === "SMM" ||
+            activeCategory.layoutType === "SERVICE_CARDS" ||
+            activeCategory.layoutType === "TIKTOK_SHOP"
+              ? ""
+              : "xl:grid-cols-[1fr_300px]"
+          }`}
+        >
           {/* Main Catalog */}
           <div className="min-w-0 space-y-5">
             <section className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0e182e] via-[#0b1324] to-[#09101f] p-5 text-slate-100 sm:p-6">
@@ -218,7 +248,7 @@ export function StorefrontClient({
                         setContactOpen(true);
                       }
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
                   >
                     <Receipt className="h-4 w-4" />
                     Đơn hàng ({orders.length})
@@ -228,7 +258,7 @@ export function StorefrontClient({
                       setSelectedOrder(null);
                       setContactOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#080f1e]/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-[#080f1e]/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
                   >
                     <MessageCircle className="h-4 w-4 text-sky-400" />
                     Tư vấn nhanh
@@ -237,60 +267,90 @@ export function StorefrontClient({
               </div>
             </section>
 
-            {/* Brand Filter Tabs */}
-            {brandsWithProducts.length > 0 && (
-              <section className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => setSelectedBrandSlug("all")}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    selectedBrandSlug === "all"
-                      ? "border-blue-500 bg-blue-600/20 text-white shadow-sm shadow-blue-500/20"
-                      : "border-slate-800 bg-[#0b1324] text-slate-300 hover:border-slate-700 hover:text-white"
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-                  <span>Tất cả</span>
-                  <span className="rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] text-slate-300">
-                    {totalProductsInCategory}
-                  </span>
-                </button>
-
-                {brandsWithProducts.map((brand) => {
-                  const active = selectedBrandSlug === brand.slug;
-                  return (
+            {activeCategory.layoutType === "SMM" ? (
+              <SmmCategoryView
+                brands={brandsWithProducts}
+                selectedBrandSlug={selectedBrandSlug}
+                onSelectBrandSlug={setSelectedBrandSlug}
+                onSelectProduct={(product, brand) => {
+                  setSelectedOrder({ product, brand });
+                  setPurchaseOpen(true);
+                }}
+              />
+            ) : activeCategory.layoutType === "SERVICE_CARDS" ? (
+              <AutoMxhCategoryView
+                brands={brandsWithProducts}
+                selectedBrandSlug={selectedBrandSlug}
+                onSelectBrandSlug={setSelectedBrandSlug}
+                onSelectProduct={(product, brand) => {
+                  setSelectedOrder({ product, brand });
+                  setPurchaseOpen(true);
+                }}
+              />
+            ) : activeCategory.layoutType === "TIKTOK_SHOP" ? (
+              <TikTokShopCategoryView
+                brands={brandsWithProducts}
+                onSelectProduct={(product, brand) => {
+                  setSelectedOrder({ product, brand });
+                  setPurchaseOpen(true);
+                }}
+              />
+            ) : (
+              <>
+                {/* Brand Filter Tabs */}
+                {brandsWithProducts.length > 0 && (
+                  <section className="flex flex-wrap items-center gap-2">
                     <button
-                      key={brand.id}
-                      onClick={() => setSelectedBrandSlug(brand.slug)}
-                      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                        active
+                      onClick={() => setSelectedBrandSlug("all")}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        selectedBrandSlug === "all"
                           ? "border-blue-500 bg-blue-600/20 text-white shadow-sm shadow-blue-500/20"
                           : "border-slate-800 bg-[#0b1324] text-slate-300 hover:border-slate-700 hover:text-white"
                       }`}
                     >
-                      <BrandMark
-                        name={brand.name}
-                        color={brand.color}
-                        badgeText={brand.badgeText}
-                        logoUrl={brand.logoUrl}
-                        size="sm"
-                      />
-                      <span>{brand.name}</span>
-                      <span className="rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] text-slate-400">
-                        {brand.products.length}
+                      <Sparkles className="h-3.5 w-3.5 text-blue-400" />
+                      <span>Tất cả</span>
+                      <span className="rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] text-slate-300">
+                        {totalProductsInCategory}
                       </span>
                     </button>
-                  );
-                })}
-              </section>
-            )}
 
-            {/* Product Grid */}
-            {visibleBrands.length === 0 ? (
-              <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-10 text-center text-sm text-slate-400">
-                Danh mục này hiện chưa có gói sản phẩm nào.
-              </div>
-            ) : (
-              <div className="space-y-7">
+                    {brandsWithProducts.map((brand) => {
+                      const active = selectedBrandSlug === brand.slug;
+                      return (
+                        <button
+                          key={brand.id}
+                          onClick={() => setSelectedBrandSlug(brand.slug)}
+                          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                            active
+                              ? "border-blue-500 bg-blue-600/20 text-white shadow-sm shadow-blue-500/20"
+                              : "border-slate-800 bg-[#0b1324] text-slate-300 hover:border-slate-700 hover:text-white"
+                          }`}
+                        >
+                          <BrandMark
+                            name={brand.name}
+                            color={brand.color}
+                            badgeText={brand.badgeText}
+                            logoUrl={brand.logoUrl}
+                            size="sm"
+                          />
+                          <span>{brand.name}</span>
+                          <span className="rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] text-slate-400">
+                            {brand.products.length}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </section>
+                )}
+
+                {/* Product Grid */}
+                {visibleBrands.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-10 text-center text-sm text-slate-400">
+                    Danh mục này hiện chưa có gói sản phẩm nào.
+                  </div>
+                ) : (
+                  <div className="space-y-7">
                 {visibleBrands.map((brand) => (
                   <section key={brand.id} className="space-y-3.5">
                     <div className="flex items-center gap-2.5">
@@ -450,12 +510,15 @@ export function StorefrontClient({
                     </div>
                   </section>
                 ))}
-              </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          {/* Right Orders Rail */}
-          <aside className="space-y-4">
+          {/* Right Orders Rail (DEFAULT layout) */}
+          {(activeCategory.layoutType === "DEFAULT" || !activeCategory.layoutType) && (
+            <aside className="space-y-4">
             <div className="sticky top-20 rounded-2xl border border-slate-800/90 bg-[#0b1324] p-5 text-slate-100">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white">
@@ -543,6 +606,7 @@ export function StorefrontClient({
               )}
             </div>
           </aside>
+          )}
         </div>
       )}
 
@@ -642,6 +706,27 @@ export function StorefrontClient({
         onPurchased={(order, newBalance) => {
           setOrders((prev) => [order, ...prev]);
           setBalance(newBalance);
+          if (order.productId) {
+            setCategories((prev) =>
+              prev.map((cat) => ({
+                ...cat,
+                brands: cat.brands.map((b) => ({
+                  ...b,
+                  products: b.products.map((p) => {
+                    if (p.id !== order.productId || p.stockCount === null) {
+                      return p;
+                    }
+                    const nextStock = Math.max(0, p.stockCount - 1);
+                    return {
+                      ...p,
+                      stockCount: nextStock,
+                      stockStatus: nextStock <= 0 ? "OUT_OF_STOCK" : p.stockStatus,
+                    };
+                  }),
+                })),
+              }))
+            );
+          }
           router.refresh();
         }}
       />

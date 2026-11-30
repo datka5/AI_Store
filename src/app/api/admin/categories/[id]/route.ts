@@ -20,6 +20,7 @@ export async function PATCH(
     const data: Record<string, unknown> = {};
     if (body.name !== undefined) data.name = String(body.name).trim();
     if (body.groupName !== undefined) data.groupName = String(body.groupName).trim();
+    if (body.layoutType !== undefined) data.layoutType = String(body.layoutType).trim();
     if (body.icon !== undefined) data.icon = String(body.icon).trim();
     if (body.description !== undefined) data.description = String(body.description).trim();
     if (body.sortOrder !== undefined && Number.isFinite(Number(body.sortOrder))) {

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   Bell,
   Calendar,
   ChevronDown,
+  ChevronUp,
   Headphones,
   Home,
   LayoutGrid,
@@ -85,6 +86,23 @@ export function AppShell({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [isLightTheme, setIsLightTheme] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen && !notifOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (
+        headerActionsRef.current &&
+        !headerActionsRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [profileMenuOpen, notifOpen]);
 
   const depositOpen = depositOpenProp ?? internalDepositOpen;
   const setDepositOpen = setDepositOpenProp ?? setInternalDepositOpen;
@@ -128,7 +146,7 @@ export function AppShell({
 
   function renderSidebarContent() {
     return (
-      <div className="flex h-full flex-col justify-between bg-[#080f1e] p-4">
+      <div className="flex h-full flex-col justify-between overflow-y-auto bg-[#080f1e] p-4">
         <div>
           <div className="flex items-center justify-between px-1 pb-4">
             <Link href="/" className="flex items-center gap-2.5">
@@ -188,58 +206,83 @@ export function AppShell({
               </Link>
             </div>
 
-            {groupedCategories.map(([groupName, items]) => (
-              <div key={groupName}>
-                <div className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  {groupName}
+            {groupedCategories.map(([groupName, items]) => {
+              const isCollapsed = Boolean(collapsedGroups[groupName]);
+              return (
+                <div key={groupName}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedGroups((prev) => ({
+                        ...prev,
+                        [groupName]: !prev[groupName],
+                      }))
+                    }
+                    aria-expanded={!isCollapsed}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 pb-2.5 pt-0.5 text-xs font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-200"
+                  >
+                    <span>{groupName}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="rounded-full bg-slate-800/90 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                        {items.length}
+                      </span>
+                      {isCollapsed ? (
+                        <ChevronDown className="h-4 w-4 text-slate-500" />
+                      ) : (
+                        <ChevronUp className="h-4 w-4 text-slate-500" />
+                      )}
+                    </span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="space-y-1.5">
+                      {items.map((cat) => {
+                        const isActive =
+                          pathname === "/" && activeCategoryId === cat.id;
+                        const count = cat.brands.reduce(
+                          (acc, b) => acc + b.products.length,
+                          0
+                        );
+                        return (
+                          <button
+                            key={cat.id}
+                            onClick={() => {
+                              setMobileMenuOpen(false);
+                              if (onSelectCategory && pathname === "/") {
+                                onSelectCategory(cat.id);
+                              } else {
+                                router.push(`/?cat=${encodeURIComponent(cat.slug)}`);
+                              }
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3.5 py-3 text-[14px] font-semibold transition ${
+                              isActive
+                                ? "border border-blue-500/35 bg-blue-600/15 text-blue-200 shadow-sm"
+                                : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
+                            }`}
+                          >
+                            <span className="flex items-center gap-3 truncate">
+                              <CategoryIcon
+                                name={cat.icon}
+                                className="h-[18px] w-[18px] shrink-0"
+                              />
+                              <span className="truncate">{cat.name}</span>
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                                isActive
+                                  ? "bg-blue-500/25 text-blue-200"
+                                  : "bg-slate-800 text-slate-400"
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  {items.map((cat) => {
-                    const isActive =
-                      pathname === "/" && activeCategoryId === cat.id;
-                    const count = cat.brands.reduce(
-                      (acc, b) => acc + b.products.length,
-                      0
-                    );
-                    return (
-                      <button
-                        key={cat.id}
-                        onClick={() => {
-                          setMobileMenuOpen(false);
-                          if (onSelectCategory && pathname === "/") {
-                            onSelectCategory(cat.id);
-                          } else {
-                            router.push("/");
-                          }
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                          isActive
-                            ? "border border-blue-500/30 bg-blue-600/15 text-blue-300 shadow-sm"
-                            : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 truncate">
-                          <CategoryIcon
-                            name={cat.icon}
-                            className="h-4 w-4 shrink-0"
-                          />
-                          <span className="truncate">{cat.name}</span>
-                        </span>
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-[11px] ${
-                            isActive
-                              ? "bg-blue-500/25 text-blue-200"
-                              : "bg-slate-800 text-slate-400"
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </nav>
         </div>
 
@@ -300,34 +343,34 @@ export function AppShell({
 
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800/80 bg-[#060b16]/95 px-4 py-3 text-slate-100 backdrop-blur-md sm:px-6">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-slate-800/80 bg-[#060b16]/95 px-5 text-slate-100 backdrop-blur-md sm:px-7">
+            <div className="flex min-w-0 items-center gap-3.5">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="rounded-lg border border-slate-800 bg-[#0b1324] p-2 text-slate-300 hover:text-white lg:hidden"
+                className="cursor-pointer rounded-xl border border-slate-800 bg-[#0b1324] p-2.5 text-slate-300 hover:text-white lg:hidden"
                 aria-label="Mở menu"
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <LayoutGrid className="h-4 w-4 text-blue-400" />
-                <span>{pageTitle || config.storeName}</span>
+              <div className="flex min-w-0 items-center gap-2.5 text-base font-bold text-white">
+                <LayoutGrid className="h-5 w-5 shrink-0 text-blue-400" />
+                <span className="truncate">{pageTitle || config.storeName}</span>
               </div>
             </div>
 
             {currentUser ? (
-              <div className="flex items-center gap-2">
+              <div ref={headerActionsRef} className="flex shrink-0 items-center gap-2.5">
                 {/* Wallet + Deposit */}
-                <div className="flex items-center overflow-hidden rounded-xl border border-slate-700/80 bg-[#0b1324]">
-                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-white sm:px-3">
-                    <Wallet className="h-3.5 w-3.5 text-slate-300" />
+                <div className="flex h-10 items-center overflow-hidden rounded-xl border border-slate-700/80 bg-[#0b1324]">
+                  <div className="flex items-center gap-2 px-3.5 text-sm font-bold text-white">
+                    <Wallet className="h-4 w-4 text-slate-300" />
                     <span>{formatVnd(balance)}</span>
                   </div>
                   <button
                     onClick={() => setDepositOpen(true)}
-                    className="inline-flex items-center gap-1 bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-500 sm:px-3"
+                    className="inline-flex h-full cursor-pointer items-center gap-1.5 bg-blue-600 px-3.5 text-sm font-semibold text-white transition hover:bg-blue-500"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                     <span>Nạp</span>
                   </button>
                 </div>
@@ -336,18 +379,18 @@ export function AppShell({
                 <Link
                   href="/account"
                   title="Thông tin tài khoản"
-                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white md:inline-flex"
+                  className="hidden h-10 w-10 items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white md:inline-flex"
                 >
-                  <Calendar className="h-4 w-4" />
+                  <Calendar className="h-[18px] w-[18px]" />
                 </Link>
 
                 {/* Messages shortcut */}
                 <Link
                   href="/messages"
                   title="Tin nhắn"
-                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white sm:inline-flex"
+                  className="hidden h-10 w-10 items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white sm:inline-flex"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <MessageCircle className="h-[18px] w-[18px]" />
                 </Link>
 
                 {/* Notifications */}
@@ -358,9 +401,9 @@ export function AppShell({
                       setProfileMenuOpen(false);
                     }}
                     title="Thông báo"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-800 bg-[#0b1324] text-slate-300 transition hover:border-slate-700 hover:text-white"
                   >
-                    <Bell className="h-4 w-4" />
+                    <Bell className="h-[18px] w-[18px]" />
                   </button>
                   {notifOpen && (
                     <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-700 bg-[#0b1324] p-3 shadow-2xl">
@@ -376,8 +419,8 @@ export function AppShell({
                 </div>
 
                 {/* Language Pill */}
-                <div className="hidden items-center gap-1 rounded-xl border border-slate-800 bg-[#0b1324] px-2.5 py-1.5 text-xs font-semibold text-slate-200 md:inline-flex">
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-sm bg-rose-600 text-[9px] font-bold text-amber-300">
+                <div className="hidden h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] px-3 text-xs sm:text-sm font-semibold text-slate-200 md:inline-flex">
+                  <span className="inline-flex h-4 w-5 items-center justify-center rounded-sm bg-rose-600 text-[10px] font-bold text-amber-300">
                     VN
                   </span>
                   <span>VI</span>
@@ -387,12 +430,12 @@ export function AppShell({
                 <button
                   onClick={() => setIsLightTheme((v) => !v)}
                   title="Chuyển giao diện Sáng / Tối"
-                  className="hidden h-9 items-center gap-1.5 rounded-full border border-slate-700 bg-[#0e1a30] px-2.5 text-xs text-slate-200 transition hover:border-slate-600 sm:inline-flex"
+                  className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-700 bg-[#0e1a30] text-xs text-slate-200 transition hover:border-slate-600 sm:inline-flex"
                 >
                   {isLightTheme ? (
-                    <Sun className="h-4 w-4 text-amber-400" />
+                    <Sun className="h-[18px] w-[18px] text-amber-400" />
                   ) : (
-                    <Moon className="h-4 w-4 text-sky-300" />
+                    <Moon className="h-[18px] w-[18px] text-sky-300" />
                   )}
                 </button>
 
@@ -403,7 +446,7 @@ export function AppShell({
                       setProfileMenuOpen((v) => !v);
                       setNotifOpen(false);
                     }}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0b1324] py-1 pr-2.5 pl-1 text-xs font-semibold text-white transition hover:border-slate-600"
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-700/80 bg-[#0b1324] py-1 pr-3 pl-1.5 text-sm font-semibold text-white transition hover:border-slate-600"
                   >
                     <UserAvatar
                       username={currentUser.username}
@@ -411,10 +454,10 @@ export function AppShell({
                       avatar={currentUser.avatar}
                       size="sm"
                     />
-                    <span className="hidden max-w-[110px] truncate sm:inline">
+                    <span className="hidden max-w-[120px] truncate sm:inline">
                       {currentUser.username}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    <ChevronDown className="h-4 w-4 text-slate-400" />
                   </button>
 
                   {profileMenuOpen && (
@@ -488,19 +531,19 @@ export function AppShell({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2.5">
                 <button
                   onClick={() => setSearchOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-800 bg-[#0b1324] px-3.5 text-sm font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
                 >
-                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                  <Search className="h-4 w-4 text-slate-400" />
                   <span className="hidden sm:inline">Tìm nhanh</span>
-                  <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">
+                  <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-400 sm:inline">
                     Ctrl K
                   </kbd>
                 </button>
-                <div className="hidden items-center gap-1 rounded-xl border border-slate-800 bg-[#0b1324] px-2.5 py-2 text-xs font-semibold text-slate-200 md:inline-flex">
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-sm bg-rose-600 text-[9px] font-bold text-amber-300">
+                <div className="hidden h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] px-3 text-sm font-semibold text-slate-200 md:inline-flex">
+                  <span className="inline-flex h-4 w-5 items-center justify-center rounded-sm bg-rose-600 text-[10px] font-bold text-amber-300">
                     VN
                   </span>
                   <span>VI</span>
@@ -508,23 +551,23 @@ export function AppShell({
                 <button
                   onClick={() => setIsLightTheme((v) => !v)}
                   title="Chuyển giao diện Sáng / Tối"
-                  className="hidden h-9 items-center rounded-full border border-slate-700 bg-[#0e1a30] px-2.5 text-xs text-slate-200 transition hover:border-slate-600 sm:inline-flex"
+                  className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-700 bg-[#0e1a30] text-xs text-slate-200 transition hover:border-slate-600 sm:inline-flex"
                 >
                   {isLightTheme ? (
-                    <Sun className="h-4 w-4 text-amber-400" />
+                    <Sun className="h-[18px] w-[18px] text-amber-400" />
                   ) : (
-                    <Moon className="h-4 w-4 text-sky-300" />
+                    <Moon className="h-[18px] w-[18px] text-sky-300" />
                   )}
                 </button>
                 <Link
                   href="/login"
-                  className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-600/30 transition hover:bg-blue-500"
+                  className="inline-flex h-10 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-600/30 transition hover:bg-blue-500"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-xl border border-slate-700 bg-[#0b1324] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
+                  className="inline-flex h-10 items-center rounded-xl border border-slate-700 bg-[#0b1324] px-4 text-sm font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
                 >
                   Đăng ký
                 </Link>

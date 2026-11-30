@@ -16,9 +16,15 @@ model ShopConfig {
   telegramUrl  String   @default("")
   facebookUrl  String   @default("")
   phone        String   @default("")
-  supportNote  String   @db.Text
-  depositNote  String?  @db.Text
-  updatedAt    DateTime @updatedAt
+  supportNote          String   @db.Text
+  depositNote          String?  @db.Text
+  bankCode             String   @default("MB")
+  bankAccount          String   @default("")
+  bankAccountName      String   @default("")
+  depositWebhookSecret String   @default("")
+  telegramBotToken     String   @default("")
+  telegramChatId       String   @default("")
+  updatedAt            DateTime @updatedAt
 }
 
 model Category {
@@ -26,6 +32,7 @@ model Category {
   name        String
   slug        String   @unique
   groupName   String   @default("AI & LẬP TRÌNH")
+  layoutType  String   @default("DEFAULT")
   icon        String   @default("Bot")
   description String   @db.Text
   sortOrder   Int      @default(0)
@@ -58,6 +65,11 @@ model Product {
   brandId       Int
   brand         Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
   name          String
+  subGroup      String   @default("")
+  pricingMode   String   @default("FIXED")
+  minQty        Int      @default(1)
+  maxQty        Int      @default(100000)
+  metadata      String?  @db.Text
   price         Int
   originalPrice Int?
   stockStatus   String   @default("IN_STOCK")
@@ -91,8 +103,9 @@ model User {
   isVerified     Boolean             @default(false)
   note           String              @default("")
   lastLoginAt    DateTime?
-  orders         Order[]
-  transactions   WalletTransaction[]
+  orders          Order[]
+  depositRequests DepositRequest[]
+  transactions    WalletTransaction[]
   conversationsA Conversation[]      @relation("ConvUserA")
   conversationsB Conversation[]      @relation("ConvUserB")
   sentMessages   Message[]           @relation("SentMessages")
@@ -133,6 +146,24 @@ model WalletTransaction {
   createdAt    DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model DepositRequest {
+  id            Int       @id @default(autoincrement())
+  depositCode   String    @unique
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount        Int
+  status        String    @default("PENDING") // "PENDING" | "APPROVED" | "CANCELLED"
+  source        String    @default("VIETQR_MANUAL") // "VIETQR_MANUAL" | "WEBHOOK_SEPAY" | "WEBHOOK_PAYOS"
+  bankReference String    @default("")
+  adminNote     String    @default("")
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
 }
 
 model Conversation {

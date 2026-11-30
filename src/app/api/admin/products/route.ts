@@ -29,6 +29,11 @@ export async function POST(req: NextRequest) {
       data: {
         brandId,
         name,
+        subGroup: String(body.subGroup ?? "").trim(),
+        pricingMode: String(body.pricingMode ?? "FIXED").trim() || "FIXED",
+        minQty: parseNullableInt(body.minQty) ?? 1,
+        maxQty: parseNullableInt(body.maxQty) ?? 100000,
+        metadata: String(body.metadata ?? "").trim() || null,
         price: Math.round(price),
         originalPrice: parseNullableInt(body.originalPrice),
         stockStatus: String(body.stockStatus ?? "IN_STOCK"),
